@@ -1,0 +1,38 @@
+services:
+  postgres-ums:
+    image: postgres:16-alpine
+    container_name: ums-postgres
+    environment:
+      POSTGRES_DB: ums
+      POSTGRES_USER: ums
+      POSTGRES_PASSWORD: ums
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ums -d ums"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - ums-postgres:/var/lib/postgresql/data
+
+  postgres-twitter:
+    image: postgres:16-alpine
+    container_name: twitter-postgres
+    environment:
+      POSTGRES_DB: twitter
+      POSTGRES_USER: twitter
+      POSTGRES_PASSWORD: twitter
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twitter -d twitter"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - twitter-postgres:/var/lib/postgresql/data
+
+volumes:
+  ums-postgres:
+  twitter-postgres:

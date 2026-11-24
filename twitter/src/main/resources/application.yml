@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: twitter
+  datasource:
+    url: jdbc:postgresql://localhost:5433/twitter
+    username: twitter
+    password: twitter
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8081
+  error:
+    whitelabel:
+      enabled: false
+
+app:
+  users-base-url: http://localhost:8080
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+      - http://localhost:5173
+    allowed-methods:
+      - GET
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+      - OPTIONS
