@@ -38,7 +38,7 @@ public class SubscriptionController {
             ServerWebExchange exchange,
             @RequestBody SubscribeRequest request
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return subscriptionService.subscribe(caller, validator.validateAuthorId(request))
                 .map(ApiResponse::created);
     }
@@ -48,14 +48,14 @@ public class SubscriptionController {
             ServerWebExchange exchange,
             @PathVariable long authorId
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return subscriptionService.unsubscribe(caller, validator.validateAuthorId(authorId))
                 .map(ApiResponse::ok);
     }
 
     @GetMapping("/subscribers/my")
     public Mono<ApiResponse<List<MySubscriptionResponse>>> my(ServerWebExchange exchange) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return subscriptionService.listMySubscriptions(caller).map(ApiResponse::ok);
     }
 
@@ -64,7 +64,7 @@ public class SubscriptionController {
             ServerWebExchange exchange,
             @RequestParam("authorId") long authorId
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return subscriptionService.listSubscribers(caller, validator.validateAuthorId(authorId))
                 .map(ApiResponse::ok);
     }

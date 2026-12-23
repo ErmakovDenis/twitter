@@ -6,7 +6,6 @@ import com.twitter.twitter.domain.UserBrief;
 import com.twitter.twitter.domain.UserDto;
 import com.twitter.twitter.domain.UsersGateway;
 import com.twitter.twitter.exception.NotFoundException;
-import com.twitter.twitter.exception.UnauthorizedException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -28,23 +27,12 @@ public class HttpUsersGateway implements UsersGateway {
     }
 
     @Override
-    public Mono<UserDto> resolveCaller(long sessionId) {
-        return usersWebClient.get()
-                .uri("/api/v1/sessions/{id}/user", sessionId)
-                .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<ApiResponse<UserProfilePayload>>() {})
-                .map(response -> requireUser(response, false))
-                .onErrorMap(WebClientResponseException.class, exception -> UnauthorizedException.invalidSession())
-                .subscribeOn(Schedulers.boundedElastic());
-    }
-
-    @Override
     public Mono<UserDto> getUserWithRoles(long userId) {
         return usersWebClient.get()
                 .uri("/api/v1/users/{id}", userId)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<ApiResponse<UserProfilePayload>>() {})
-                .map(response -> requireUser(response, true))
+                .map(this::requireUser)
                 .onErrorMap(WebClientResponseException.class, exception -> new NotFoundException("user not found"))
                 .subscribeOn(Schedulers.boundedElastic());
     }
@@ -73,12 +61,9 @@ public class HttpUsersGateway implements UsersGateway {
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    private UserDto requireUser(ApiResponse<UserProfilePayload> response, boolean notFoundAsMissingUser) {
+    private UserDto requireUser(ApiResponse<UserProfilePayload> response) {
         if (response == null || response.data() == null || response.code() != 200) {
-            if (notFoundAsMissingUser) {
-                throw new NotFoundException("user not found");
-            }
-            throw UnauthorizedException.invalidSession();
+            throw new NotFoundException("user not found");
         }
         UserProfilePayload data = response.data();
         List<String> roles = data.roles() == null ? List.of() : data.roles();

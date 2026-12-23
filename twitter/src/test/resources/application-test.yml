@@ -14,6 +14,8 @@ spring:
 
 app:
   users-base-url: http://localhost:9
+  jwt:
+    secret: ums-den-jwt-secret-change-me-32b
   cors:
     allowed-origins:
       - http://localhost:5173

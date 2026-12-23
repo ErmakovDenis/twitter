@@ -40,7 +40,7 @@ public class TwitterController {
             ServerWebExchange exchange,
             @RequestBody CreateMessageRequest request
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return twitterService.createMessage(caller, validator.validateText(request))
                 .map(ApiResponse::created);
     }
@@ -51,7 +51,7 @@ public class TwitterController {
             @PathVariable long id,
             @RequestBody UpdateMessageRequest request
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return twitterService.updateMessage(caller, validator.validateId(id), validator.validateText(request))
                 .map(ApiResponse::ok);
     }
@@ -61,7 +61,7 @@ public class TwitterController {
             ServerWebExchange exchange,
             @PathVariable long id
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return twitterService.deleteMessage(caller, validator.validateId(id))
                 .map(ApiResponse::ok);
     }
@@ -72,7 +72,7 @@ public class TwitterController {
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestParam(value = "afterId", required = false) Long afterId
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return twitterService.getFeed(caller, validator.validateLimit(limit), validator.validateAfterId(afterId))
                 .map(ApiResponse::ok);
     }
@@ -83,7 +83,7 @@ public class TwitterController {
             @RequestParam("authorId") long authorId,
             @RequestParam(value = "limit", required = false) Integer limit
     ) {
-        UserDto caller = SessionAuthFilter.requireUser(exchange);
+        UserDto caller = JwtAuthFilter.requireUser(exchange);
         return twitterService.listByAuthor(
                 caller,
                 validator.validateAuthorId(authorId),

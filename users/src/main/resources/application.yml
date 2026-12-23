@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: users
+  datasource:
+    url: jdbc:postgresql://localhost:5432/users
+    username: users
+    password: users
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8080
+  error:
+    whitelabel:
+      enabled: false
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:ums-den-jwt-secret-change-me-32b}
+    ttl: 24h
+  admin:
+    email: admin@twitter.local
+    password: admin12345
+    firstname: Admin
+    lastname: User
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+      - http://localhost:5173
+    allowed-methods:
+      - GET
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+      - OPTIONS

@@ -6,7 +6,11 @@ public class UnauthorizedException extends RuntimeException {
         super(message);
     }
 
-    public static UnauthorizedException invalidSession() {
-        return new UnauthorizedException("invalid or expired session");
+    public static UnauthorizedException missingToken() {
+        return new UnauthorizedException("authorization token is required");
+    }
+
+    public static UnauthorizedException invalidToken() {
+        return new UnauthorizedException("invalid or expired token");
     }
 }

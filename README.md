@@ -1,10 +1,10 @@
-# Тввитер, лр 7 и 8
+# ums-den
 
 ```bash
-docker compose up -d
-cd ums && ./mvnw spring-boot:run
-cd twitter && ./mvnw spring-boot:run
+docker compose up -d --build
 ```
 
-- ums: `http://localhost:8080` (БД `localhost:5432`, admin `admin@twitter.local` / `admin12345`)
+- frontend: `http://localhost:5173`
+- users: `http://localhost:8080` (admin `admin@twitter.local` / `admin12345`)
 - twitter: `http://localhost:8081` (БД `localhost:5433`)
+- Postman: `postman/ums-den.postman_collection.json` + `postman/ums-den.postman_environment.json`

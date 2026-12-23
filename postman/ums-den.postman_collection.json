@@ -1,0 +1,1099 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-umsden000001",
+    "name": "ums-den (users + twitter)",
+    "description": "Коллекция для ручного/автопрогона Users (:8080) и Twitter (:8081).\n\nЗапуск по порядку в папке «Happy path» или Collection Runner.\nAuth: Authorization: Bearer <JWT>. Ответы: {code, data, message}; бизнес-ошибки часто HTTP 200 + code 4xx.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "usersBaseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "twitterBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@twitter.local"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin12345"
+    },
+    {
+      "key": "userPassword",
+      "value": "secret12"
+    },
+    {
+      "key": "producerEmail",
+      "value": ""
+    },
+    {
+      "key": "subscriberEmail",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "producerUserId",
+      "value": ""
+    },
+    {
+      "key": "producerToken",
+      "value": ""
+    },
+    {
+      "key": "subscriberUserId",
+      "value": ""
+    },
+    {
+      "key": "subscriberToken",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('runStamp')) {",
+          "  pm.collectionVariables.set('runStamp', Date.now().toString());",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response is JSON envelope', function () {",
+          "  const body = pm.response.json();",
+          "  pm.expect(body).to.have.property('code');",
+          "  pm.expect(body).to.have.property('message');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Happy path",
+      "description": "Прогон сценария: admin login → register producer/subscriber → roles → message → subscribe → feed → cleanup.",
+      "item": [
+        {
+          "name": "01 Admin login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('login ok', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('adminToken', body.data.token);",
+                  "pm.collectionVariables.set('adminUserId', String(body.data.userId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/login"
+          }
+        },
+        {
+          "name": "02 Register producer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = pm.collectionVariables.get('runStamp');",
+                  "pm.collectionVariables.set('producerEmail', `producer${stamp}@example.ru`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('user created', function () {",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "  pm.expect(body.data.id).to.be.a('number');",
+                  "  pm.expect(body.data.roles).to.include('guest');",
+                  "});",
+                  "pm.collectionVariables.set('producerUserId', String(body.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Кристина\",\n  \"lastname\": \"Лысенко\",\n  \"email\": \"{{producerEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "03 Login producer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('producer login ok', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('producerToken', body.data.token);",
+                  "pm.collectionVariables.set('producerUserId', String(body.data.userId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{producerEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/login"
+          }
+        },
+        {
+          "name": "04 Assign producer role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('role assigned', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.role).to.eql('producer');",
+                  "  pm.expect(body.data.status).to.eql('role assigned');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"producer\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/users/{{producerUserId}}/roles"
+          }
+        },
+        {
+          "name": "05 Register subscriber",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = pm.collectionVariables.get('runStamp');",
+                  "pm.collectionVariables.set('subscriberEmail', `subscriber${stamp}@example.ru`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('subscriber created', function () {",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "});",
+                  "pm.collectionVariables.set('subscriberUserId', String(body.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Олег\",\n  \"lastname\": \"Фомин\",\n  \"email\": \"{{subscriberEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "06 Login subscriber",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('subscriber login ok', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.collectionVariables.set('subscriberToken', body.data.token);",
+                  "pm.collectionVariables.set('subscriberUserId', String(body.data.userId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subscriberEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/login"
+          }
+        },
+        {
+          "name": "07 Assign subscriber role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('subscriber role assigned', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.role).to.eql('subscriber');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"subscriber\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/users/{{subscriberUserId}}/roles"
+          }
+        },
+        {
+          "name": "08 Create message (producer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('message created', function () {",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "  pm.expect(body.data.text).to.be.a('string');",
+                  "  pm.expect(String(body.data.authorId)).to.eql(pm.collectionVariables.get('producerUserId'));",
+                  "});",
+                  "pm.collectionVariables.set('messageId', String(body.data.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Привет из Postman happy path\"\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/messages"
+          }
+        },
+        {
+          "name": "09 Update message (producer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('message updated', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.text).to.include('обновл');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Текст обновлён через Postman\"\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/messages/{{messageId}}"
+          }
+        },
+        {
+          "name": "10 Subscribe to producer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('subscription created', function () {",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "  pm.expect(String(body.data.authorId)).to.eql(pm.collectionVariables.get('producerUserId'));",
+                  "  pm.expect(String(body.data.subscriberId)).to.eql(pm.collectionVariables.get('subscriberUserId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{producerUserId}}\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/subscribers"
+          }
+        },
+        {
+          "name": "11 My subscriptions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('my subscriptions list', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "url": "{{twitterBaseUrl}}/api/v1/subscribers/my"
+          }
+        },
+        {
+          "name": "12 Feed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('feed returns messages', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.length).to.be.at.least(1);",
+                  "  pm.expect(body.data[0]).to.have.property('text');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{twitterBaseUrl}}/api/v1/messages/feed?limit=20",
+              "host": [
+                "{{twitterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                "feed"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13 Author messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('author messages', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{twitterBaseUrl}}/api/v1/messages?authorId={{producerUserId}}&limit=20",
+              "host": [
+                "{{twitterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "authorId",
+                  "value": "{{producerUserId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "14 Author subscribers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('author subscribers', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{twitterBaseUrl}}/api/v1/subscribers?authorId={{producerUserId}}",
+              "host": [
+                "{{twitterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscribers"
+              ],
+              "query": [
+                {
+                  "key": "authorId",
+                  "value": "{{producerUserId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "15 Unsubscribe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('unsubscribed', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "url": "{{twitterBaseUrl}}/api/v1/subscribers/{{producerUserId}}"
+          }
+        },
+        {
+          "name": "16 Delete message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('message deleted', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "url": "{{twitterBaseUrl}}/api/v1/messages/{{messageId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('roles list', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  const names = body.data.map(r => r.name);",
+                  "  pm.expect(names).to.include.members(['guest', 'producer', 'subscriber', 'administrator']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{usersBaseUrl}}/api/v1/roles"
+          }
+        },
+        {
+          "name": "GET users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('users list', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{usersBaseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "GET users by ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('brief profiles', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{usersBaseUrl}}/api/v1/users?ids={{producerUserId}}",
+              "host": [
+                "{{usersBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "ids",
+                  "value": "{{producerUserId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET user by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('user profile', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(String(body.data.id)).to.eql(pm.collectionVariables.get('producerUserId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{usersBaseUrl}}/api/v1/users/{{producerUserId}}"
+          }
+        },
+        {
+          "name": "GET me without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('me requires token', function () {",
+                  "  pm.expect(body.code).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{usersBaseUrl}}/api/v1/me"
+          }
+        },
+        {
+          "name": "GET me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('me has roles', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.roles).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{usersBaseUrl}}/api/v1/me"
+          }
+        },
+        {
+          "name": "PATCH user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('user patched', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.firstname).to.eql('Кристина');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Кристина\"\n}"
+            },
+            "url": "{{usersBaseUrl}}/api/v1/users/{{producerUserId}}"
+          }
+        },
+        {
+          "name": "DELETE producer role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('role removed', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "  pm.expect(body.data.role).to.eql('producer');",
+                  "  pm.expect(body.data.status).to.eql('role removed');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{usersBaseUrl}}/api/v1/users/{{producerUserId}}/roles/producer"
+          }
+        },
+        {
+          "name": "GET me admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('admin me', function () {",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{usersBaseUrl}}/api/v1/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Twitter negative",
+      "item": [
+        {
+          "name": "Create message without token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('unauthorized', function () {",
+                  "  pm.expect([401, 200]).to.include(pm.response.code);",
+                  "  pm.expect(body.code).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"no auth\"\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/messages"
+          }
+        },
+        {
+          "name": "Create message as subscriber → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('forbidden for subscriber', function () {",
+                  "  pm.expect(body.code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{subscriberToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"subscriber cannot post\"\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/messages"
+          }
+        },
+        {
+          "name": "Empty text → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('validation error', function () {",
+                  "  pm.expect(body.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"\"\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/messages"
+          }
+        },
+        {
+          "name": "Subscribe to self → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('cannot subscribe to self', function () {",
+                  "  pm.expect(body.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{producerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authorId\": {{producerUserId}}\n}"
+            },
+            "url": "{{twitterBaseUrl}}/api/v1/subscribers"
+          }
+        }
+      ]
+    }
+  ]
+}

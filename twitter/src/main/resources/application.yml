@@ -19,6 +19,8 @@ server:
 
 app:
   users-base-url: http://localhost:8080
+  jwt:
+    secret: ${APP_JWT_SECRET:ums-den-jwt-secret-change-me-32b}
   cors:
     allowed-origins:
       - http://localhost:3000

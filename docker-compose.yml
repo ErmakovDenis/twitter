@@ -1,20 +1,18 @@
 services:
-  postgres-ums:
+  postgres-users:
     image: postgres:16-alpine
-    container_name: ums-postgres
+    container_name: users-postgres
     environment:
-      POSTGRES_DB: ums
-      POSTGRES_USER: ums
-      POSTGRES_PASSWORD: ums
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: users
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: users
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ums -d ums"]
+      test: ["CMD-SHELL", "pg_isready -U users -d users"]
       interval: 5s
       timeout: 5s
       retries: 20
     volumes:
-      - ums-postgres:/var/lib/postgresql/data
+      - users-postgres:/var/lib/postgresql/data
 
   postgres-twitter:
     image: postgres:16-alpine
@@ -33,6 +31,46 @@ services:
     volumes:
       - twitter-postgres:/var/lib/postgresql/data
 
+  users:
+    build: ./users
+    container_name: users
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-users:5432/users
+      SPRING_DATASOURCE_USERNAME: users
+      SPRING_DATASOURCE_PASSWORD: users
+      APP_JWT_SECRET: ums-den-jwt-secret-change-me-32b
+    depends_on:
+      postgres-users:
+        condition: service_healthy
+
+  twitter:
+    build: ./twitter
+    container_name: twitter
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-twitter:5432/twitter
+      SPRING_DATASOURCE_USERNAME: twitter
+      SPRING_DATASOURCE_PASSWORD: twitter
+      APP_USERS_BASE_URL: http://users:8080
+      APP_JWT_SECRET: ums-den-jwt-secret-change-me-32b
+    depends_on:
+      postgres-twitter:
+        condition: service_healthy
+      users:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - users
+      - twitter
+
 volumes:
-  ums-postgres:
+  users-postgres:
   twitter-postgres:

@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class AppProperties {
 
     private String usersBaseUrl = "http://localhost:8080";
+    private Jwt jwt = new Jwt();
     private Cors cors = new Cors();
 
     public String getUsersBaseUrl() {
@@ -18,12 +19,32 @@ public class AppProperties {
         this.usersBaseUrl = usersBaseUrl;
     }
 
+    public Jwt getJwt() {
+        return jwt;
+    }
+
+    public void setJwt(Jwt jwt) {
+        this.jwt = jwt;
+    }
+
     public Cors getCors() {
         return cors;
     }
 
     public void setCors(Cors cors) {
         this.cors = cors;
+    }
+
+    public static class Jwt {
+        private String secret = "ums-den-jwt-secret-change-me-32b";
+
+        public String getSecret() {
+            return secret;
+        }
+
+        public void setSecret(String secret) {
+            this.secret = secret;
+        }
     }
 
     public static class Cors {

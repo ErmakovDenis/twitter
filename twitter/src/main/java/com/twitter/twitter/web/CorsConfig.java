@@ -20,7 +20,7 @@ public class CorsConfig {
             config.addAllowedMethod(HttpMethod.valueOf(method));
         }
         config.addAllowedHeader("*");
-        config.addExposedHeader(SessionAuthFilter.SESSION_HEADER);
+        config.addExposedHeader("Authorization");
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
